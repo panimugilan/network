@@ -1,0 +1,104 @@
+{
+  "vpc_cidr": "10.0.0.0/16",
+  "subnets": [
+    {
+      "name": "public-a",
+      "cidr": "10.0.1.0/24",
+      "az": "us-east-1a",
+      "tier": "public",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-public",
+      "nacl": "nacl-public"
+    },
+    {
+      "name": "public-b",
+      "cidr": "10.0.2.0/24",
+      "az": "us-east-1b",
+      "tier": "public",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-public",
+      "nacl": "nacl-public"
+    },
+    {
+      "name": "private-app-a",
+      "cidr": "10.0.10.0/24",
+      "az": "us-east-1a",
+      "tier": "private-app",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-private-app",
+      "nacl": "nacl-private-app"
+    },
+    {
+      "name": "private-app-b",
+      "cidr": "10.0.11.0/24",
+      "az": "us-east-1b",
+      "tier": "private-app",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-private-app",
+      "nacl": "nacl-private-app"
+    },
+    {
+      "name": "private-data-a",
+      "cidr": "10.0.20.0/24",
+      "az": "us-east-1a",
+      "tier": "private-data",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-private-data",
+      "nacl": "nacl-private-data"
+    },
+    {
+      "name": "private-data-b",
+      "cidr": "10.0.21.0/24",
+      "az": "us-east-1b",
+      "tier": "private-data",
+      "map_public_ip_on_launch": false,
+      "route_table": "rtb-private-data",
+      "nacl": "nacl-private-data"
+    }
+  ],
+  "route_tables": {
+    "rtb-public": [
+      { "destination": "10.0.0.0/16", "target": "local" },
+      { "destination": "0.0.0.0/0", "target": "igw" }
+    ],
+    "rtb-private-app": [
+      { "destination": "10.0.0.0/16", "target": "local" },
+      { "destination": "0.0.0.0/0", "target": "nat-gw" },
+      { "destination": "pl-s3-prefix-list", "target": "vpce-s3-gateway" }
+    ],
+    "rtb-private-data": [
+      { "destination": "10.0.0.0/16", "target": "local" }
+    ]
+  },
+  "nacls": {
+    "nacl-public": {
+      "inbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "443", "cidr": "0.0.0.0/0", "action": "allow" },
+        { "rule": 110, "protocol": "tcp", "port_range": "1024-65535", "cidr": "0.0.0.0/0", "action": "allow" }
+      ],
+      "outbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "8080", "cidr": "10.0.10.0/23", "action": "allow" },
+        { "rule": 110, "protocol": "tcp", "port_range": "1024-65535", "cidr": "0.0.0.0/0", "action": "allow" }
+      ]
+    },
+    "nacl-private-app": {
+      "inbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "8080", "cidr": "10.0.0.0/22", "action": "allow" },
+        { "rule": 110, "protocol": "tcp", "port_range": "1024-65535", "cidr": "0.0.0.0/0", "action": "allow" }
+      ],
+      "outbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "5432", "cidr": "10.0.20.0/23", "action": "allow" },
+        { "rule": 110, "protocol": "tcp", "port_range": "443", "cidr": "0.0.0.0/0", "action": "allow" },
+        { "rule": 120, "protocol": "tcp", "port_range": "1024-65535", "cidr": "10.0.0.0/22", "action": "allow" }
+      ]
+    },
+    "nacl-private-data": {
+      "inbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "5432", "cidr": "10.0.10.0/23", "action": "allow" }
+      ],
+      "outbound": [
+        { "rule": 100, "protocol": "tcp", "port_range": "1024-65535", "cidr": "10.0.10.0/23", "action": "allow" }
+      ]
+    }
+  }
+}

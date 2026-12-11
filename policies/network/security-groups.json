@@ -1,0 +1,99 @@
+{
+  "vpc_cidr": "10.0.0.0/16",
+  "security_groups": [
+    {
+      "id": "sg-alb",
+      "name": "two-tier-alb-sg",
+      "tier": "public",
+      "description": "Public Application Load Balancer: accepts HTTPS only from internet and forwards to App SG.",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "source": "0.0.0.0/0",
+          "description": "HTTPS ingress from clients"
+        }
+      ],
+      "egress": [
+        {
+          "protocol": "tcp",
+          "from_port": 8080,
+          "to_port": 8080,
+          "destination_sg": "sg-app",
+          "description": "Forward traffic to Tier 1 application instances"
+        }
+      ]
+    },
+    {
+      "id": "sg-app",
+      "name": "two-tier-app-sg",
+      "tier": "private-app",
+      "description": "Tier 1 application compute in private subnets: accepts traffic only from ALB SG.",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 8080,
+          "to_port": 8080,
+          "source_sg": "sg-alb",
+          "description": "App traffic from ALB only"
+        }
+      ],
+      "egress": [
+        {
+          "protocol": "tcp",
+          "from_port": 5432,
+          "to_port": 5432,
+          "destination_sg": "sg-db",
+          "description": "PostgreSQL connection to Tier 2 DB"
+        },
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "destination_sg": "sg-vpce",
+          "description": "PrivateLink access to Secrets Manager and SSM"
+        },
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "destination": "0.0.0.0/0",
+          "description": "Outbound HTTPS OS/package updates via NAT Gateway"
+        }
+      ]
+    },
+    {
+      "id": "sg-db",
+      "name": "two-tier-db-sg",
+      "tier": "private-data",
+      "description": "Tier 2 RDS PostgreSQL in isolated private subnets: accepts 5432 only from App SG.",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 5432,
+          "to_port": 5432,
+          "source_sg": "sg-app",
+          "description": "PostgreSQL from Tier 1 App SG only"
+        }
+      ],
+      "egress": []
+    },
+    {
+      "id": "sg-vpce",
+      "name": "two-tier-vpce-sg",
+      "tier": "private-app",
+      "description": "VPC Interface Endpoints (Secrets Manager, SSM) reachable only from App SG.",
+      "ingress": [
+        {
+          "protocol": "tcp",
+          "from_port": 443,
+          "to_port": 443,
+          "source_sg": "sg-app",
+          "description": "TLS API calls from Tier 1 App SG"
+        }
+      ],
+      "egress": []
+    }
+  ]
+}

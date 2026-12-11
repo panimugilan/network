@@ -1,0 +1,10 @@
+# Ignore local secrets, state, and Python cache artifacts
+.env
+.env.*
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+.terraform/
+__pycache__/
+*.py[cod]
